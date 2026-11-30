@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { Suspense, useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useApp } from '@/context/AppContext';
@@ -14,11 +14,9 @@ import {
   LogIn,
   PlusCircle,
   ChevronDown,
-  Menu,
-  X,
 } from 'lucide-react';
 
-export default function Navbar() {
+function NavbarInner() {
   const pathname = usePathname();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -67,7 +65,6 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-xs border-b border-orange-200 shadow-2xs">
       <div className="max-w-6xl mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
-        {/* Left: Brand + Compact Dropdown Navigation */}
         <div className="flex items-center gap-2.5 min-w-0">
           <Link href="/" className="flex items-center gap-2 shrink-0 group">
             <span className="w-8 h-8 rounded-lg bg-orange-600 text-white flex items-center justify-center shadow-2xs group-hover:bg-orange-700 transition">
@@ -78,7 +75,6 @@ export default function Navbar() {
             </span>
           </Link>
 
-          {/* Compact Dropdown Menu for Pages */}
           <div className="relative" ref={dropdownRef}>
             <button
               type="button"
@@ -134,7 +130,6 @@ export default function Navbar() {
           </div>
         </div>
 
-        {/* Right: Add Listing + User Badge + Logout */}
         <div className="flex items-center gap-1.5 shrink-0">
           <Link
             href="/broker"
@@ -178,5 +173,17 @@ export default function Navbar() {
         </div>
       </div>
     </header>
+  );
+}
+
+export default function Navbar() {
+  return (
+    <Suspense
+      fallback={
+        <header className="sticky top-0 z-40 w-full bg-white/95 border-b border-orange-200 h-14" />
+      }
+    >
+      <NavbarInner />
+    </Suspense>
   );
 }
