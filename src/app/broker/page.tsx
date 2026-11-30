@@ -28,11 +28,10 @@ import {
 } from 'lucide-react';
 
 export default function BrokerPage() {
-  const app = useApp() as {
+  const { properties = [], currentUser, addProperty } = useApp() as unknown as {
     properties?: PropertyItem[];
     currentUser?: { id?: string; name?: string; email?: string; role?: string } | null;
     addProperty?: (prop: Record<string, unknown>) => Promise<void> | void;
-    deleteProperty?: (id: string) => Promise<void> | void;
   };
 
   const [showForm, setShowForm] = useState(true);
@@ -134,12 +133,12 @@ export default function BrokerPage() {
       images_json: JSON.stringify(imageUrls),
       status: 'Approved',
       availability: 'Available',
-      owner_id: app.currentUser?.id || 'broker-1',
-      owner_name: app.currentUser?.name || 'Premier Broker',
+      owner_id: currentUser?.id || 'broker-1',
+      owner_name: currentUser?.name || 'Premier Broker',
       created_at: new Date().toISOString(),
     };
 
-    await app.addProperty?.(payload);
+    await addProperty?.(payload);
 
     setTitle('');
     setPrice('');
@@ -152,8 +151,6 @@ export default function BrokerPage() {
     setSavedNotice(`Listing ${newId} published!`);
     setTimeout(() => setSavedNotice(''), 3500);
   };
-
-  const properties = app.properties ?? [];
 
   return (
     <div className="space-y-8">

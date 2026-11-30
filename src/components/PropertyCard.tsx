@@ -37,7 +37,7 @@ export interface PropertyItem {
   imageUrl?: string;
   created_at?: string;
   owner_name?: string;
-  [key: string]: unknown;
+  broker_id?: string;
 }
 
 function normalizeImageUrl(raw: unknown): string {

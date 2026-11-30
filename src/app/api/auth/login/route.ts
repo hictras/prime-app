@@ -16,12 +16,12 @@ export async function POST(req: NextRequest) {
       args: [normalizedEmail],
     });
 
-    const user = result.rows[0] as
+    const user = result.rows[0] as unknown as
       | {
           id: string;
           name: string;
           email: string;
-          role: 'admin' | 'broker' | 'user';
+          role: 'broker' | 'admin' | 'user';
           phone?: string;
           password_hash?: string;
         }
@@ -41,18 +41,22 @@ export async function POST(req: NextRequest) {
       args: [user.id],
     });
 
+    const favorites = favResult.rows
+      .map((r) => String((r as unknown as { property_id?: unknown }).property_id ?? ''))
+      .filter(Boolean);
+
     return NextResponse.json({
       user: {
         id: user.id,
         name: user.name,
         email: user.email,
         role: user.role,
-        phone: user.phone || '',
-        favorites: favResult.rows.map((r) => String(r.property_id)),
+        phone: user.phone ?? '',
+        favorites,
       },
     });
-  } catch (error) {
-    console.error('Login error:', error);
-    return NextResponse.json({ error: 'Failed to sign in' }, { status: 500 });
+  } catch (err) {
+    console.error('Login error:', err);
+    return NextResponse.json({ error: 'Authentication failed' }, { status: 500 });
   }
 }
