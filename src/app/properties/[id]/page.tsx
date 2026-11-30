@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState, useMemo } from 'react';
+import { Suspense, useState, useMemo, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { useParams, useRouter } from 'next/navigation';
 import { useApp } from '@/context/AppContext';
@@ -47,10 +47,35 @@ function PropertyDetailsContent() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { properties, currentUser, toggleFavorite, loading } = useApp();
-  const [messageSent, setMessageSent] = useState(false);
+
   const [activeIndex, setActiveIndex] = useState(0);
+  const [senderName, setSenderName] = useState('');
+  const [senderEmail, setSenderEmail] = useState('');
+  const [inquiryMessage, setInquiryMessage] = useState('');
+  const [sendingInquiry, setSendingInquiry] = useState(false);
+  const [inquiryError, setInquiryError] = useState<string | null>(null);
+  const [messageSent, setMessageSent] = useState(false);
 
   const property = properties.find((p) => p.id === id);
+
+  useEffect(() => {
+    if (currentUser?.name) {
+      setSenderName((prev) => prev || currentUser.name);
+    }
+    if (currentUser?.email) {
+      setSenderEmail((prev) => prev || currentUser.email);
+    }
+  }, [currentUser]);
+
+  useEffect(() => {
+    if (property) {
+      setInquiryMessage(
+        `Hi, I am interested in "${property.title}" (ID: ${property.id}).`
+      );
+      setMessageSent(false);
+      setInquiryError(null);
+    }
+  }, [property?.id, property?.title]);
 
   const galleryUrls = useMemo(() => {
     if (!property) return [];
@@ -130,6 +155,38 @@ function PropertyDetailsContent() {
         year: 'numeric',
       })
     : '—';
+
+  const handleInquirySubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setInquiryError(null);
+    setSendingInquiry(true);
+
+    try {
+      const res = await fetch('/api/inquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          propertyId: property.id,
+          propertyTitle: property.title,
+          brokerName: property.broker_name || 'Assigned Broker',
+          senderName: senderName.trim(),
+          senderEmail: senderEmail.trim(),
+          message: inquiryMessage.trim(),
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Could not send inquiry.');
+      }
+
+      setMessageSent(true);
+    } catch (err: any) {
+      setInquiryError(err?.message || 'Failed to send inquiry. Please try again.');
+    } finally {
+      setSendingInquiry(false);
+    }
+  };
 
   return (
     <div className="max-w-5xl mx-auto">
@@ -417,43 +474,55 @@ function PropertyDetailsContent() {
             </div>
 
             {messageSent ? (
-              <div className="p-4 bg-emerald-100 text-emerald-800 rounded-lg text-sm font-medium">
-                Inquiry sent to {property.broker_name}! They will contact you shortly.
+              <div className="space-y-3">
+                <div className="p-4 bg-emerald-100 text-emerald-800 rounded-lg text-sm font-medium">
+                  Inquiry sent to {property.broker_name}! They will contact you shortly.
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMessageSent(false)}
+                  className="text-xs font-semibold text-emerald-700 hover:underline"
+                >
+                  Send another message
+                </button>
               </div>
             ) : (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setMessageSent(true);
-                }}
-                className="space-y-3"
-              >
+              <form onSubmit={handleInquirySubmit} className="space-y-3">
                 <h3 className="font-semibold text-slate-800 text-sm">Contact Broker</h3>
+                {inquiryError && (
+                  <p className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+                    {inquiryError}
+                  </p>
+                )}
                 <input
                   required
                   type="text"
                   placeholder="Your Name"
-                  defaultValue={currentUser?.name || ''}
+                  value={senderName}
+                  onChange={(e) => setSenderName(e.target.value)}
                   className="w-full p-2.5 text-sm border border-slate-300 rounded-lg bg-white"
                 />
                 <input
                   required
                   type="email"
                   placeholder="Your Email"
-                  defaultValue={currentUser?.email || ''}
+                  value={senderEmail}
+                  onChange={(e) => setSenderEmail(e.target.value)}
                   className="w-full p-2.5 text-sm border border-slate-300 rounded-lg bg-white"
                 />
                 <textarea
                   required
                   rows={3}
-                  defaultValue={`Hi, I am interested in "${property.title}" (ID: ${property.id}).`}
+                  value={inquiryMessage}
+                  onChange={(e) => setInquiryMessage(e.target.value)}
                   className="w-full p-2.5 text-sm border border-slate-300 rounded-lg bg-white"
                 />
                 <button
                   type="submit"
-                  className="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg text-sm transition"
+                  disabled={sendingInquiry}
+                  className="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-semibold py-2.5 rounded-lg text-sm transition"
                 >
-                  <Send className="w-4 h-4" /> Send Inquiry
+                  <Send className="w-4 h-4" /> {sendingInquiry ? 'Sending...' : 'Send Inquiry'}
                 </button>
               </form>
             )}

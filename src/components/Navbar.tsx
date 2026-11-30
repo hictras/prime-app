@@ -1,90 +1,181 @@
 'use client';
 
+import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useApp } from '@/context/AppContext';
-import { Home, LogIn, LogOut, ShieldCheck, Building2, User } from 'lucide-react';
+import {
+  Home,
+  Building2,
+  MessageSquare,
+  Briefcase,
+  ShieldCheck,
+  LogOut,
+  LogIn,
+  PlusCircle,
+  ChevronDown,
+  Menu,
+  X,
+} from 'lucide-react';
 
 export default function Navbar() {
-  const { currentUser, logout } = useApp();
+  const pathname = usePathname();
   const router = useRouter();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const handleLogout = () => {
-    logout();
-    router.push('/login');
+  const { currentUser, logout } = useApp() as {
+    currentUser?: {
+      name?: string;
+      role?: string;
+      email?: string;
+    } | null;
+    logout?: () => void;
   };
 
-  return (
-    <header className="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        <Link href="/" className="flex items-center gap-2 font-extrabold text-xl text-emerald-400">
-          <Home className="w-6 h-6" />
-          <span>PrimeEstate</span>
-        </Link>
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
 
-        <nav className="flex items-center gap-4 text-sm font-medium">
-          <Link href="/" className="text-slate-300 hover:text-white transition">
-            Listings
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleLogout = () => {
+    logout?.();
+    router.push('/');
+  };
+
+  const navLinks = [
+    { href: '/', label: 'Listings', icon: Building2 },
+    { href: '/inquiries', label: 'Inquiries', icon: MessageSquare },
+    { href: '/broker', label: 'Broker Studio', icon: Briefcase },
+    { href: '/admin', label: 'Admin', icon: ShieldCheck },
+  ];
+
+  const activeLink =
+    navLinks.find((item) =>
+      item.href === '/' ? pathname === '/' : pathname?.startsWith(item.href)
+    ) ?? navLinks[0];
+
+  return (
+    <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-xs border-b border-orange-200 shadow-2xs">
+      <div className="max-w-6xl mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
+        {/* Left: Brand + Compact Dropdown Navigation */}
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Link href="/" className="flex items-center gap-2 shrink-0 group">
+            <span className="w-8 h-8 rounded-lg bg-orange-600 text-white flex items-center justify-center shadow-2xs group-hover:bg-orange-700 transition">
+              <Home className="w-4 h-4" />
+            </span>
+            <span className="text-lg font-extrabold tracking-tight text-slate-900">
+              Prime<span className="text-orange-600">Estate</span>
+            </span>
           </Link>
 
-          {currentUser?.role === 'broker' && (
-            <Link
-              href="/broker"
-              className="inline-flex items-center gap-1.5 text-amber-300 hover:text-amber-200 transition"
+          {/* Compact Dropdown Menu for Pages */}
+          <div className="relative" ref={dropdownRef}>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-expanded={menuOpen}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 text-xs font-bold transition cursor-pointer"
             >
-              <Building2 className="w-4 h-4" />
-              Broker Studio
-            </Link>
-          )}
+              <activeLink.icon className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+              <span>{activeLink.label}</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-orange-600 transition-transform ${
+                  menuOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
 
-          {currentUser?.role === 'admin' && (
-            <>
-              <Link
-                href="/broker"
-                className="inline-flex items-center gap-1.5 text-amber-300 hover:text-amber-200 transition"
-              >
-                <Building2 className="w-4 h-4" />
-                Add Listing
-              </Link>
-              <Link
-                href="/admin"
-                className="inline-flex items-center gap-1.5 text-sky-300 hover:text-sky-200 transition"
-              >
-                <ShieldCheck className="w-4 h-4" />
-                Admin Control
-              </Link>
-            </>
-          )}
+            {menuOpen && (
+              <div className="absolute left-0 mt-2 w-52 rounded-2xl bg-white border border-orange-200 shadow-lg py-1.5 z-50">
+                {navLinks.map(({ href, label, icon: Icon }) => {
+                  const isActive =
+                    href === '/' ? pathname === '/' : pathname?.startsWith(href);
+                  return (
+                    <Link
+                      key={href}
+                      href={href}
+                      className={`flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold transition ${
+                        isActive
+                          ? 'bg-orange-600 text-white'
+                          : 'text-slate-700 hover:bg-orange-50 hover:text-orange-700'
+                      }`}
+                    >
+                      <Icon
+                        className={`w-4 h-4 ${
+                          isActive ? 'text-white' : 'text-orange-600'
+                        }`}
+                      />
+                      {label}
+                    </Link>
+                  );
+                })}
+
+                <div className="my-1 border-t border-orange-100" />
+
+                <Link
+                  href="/broker"
+                  className="flex items-center gap-2.5 px-3.5 py-2 text-xs font-bold text-orange-700 hover:bg-orange-50 transition"
+                >
+                  <PlusCircle className="w-4 h-4 text-orange-600" />
+                  Add New Listing
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Right: Add Listing + User Badge + Logout */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <Link
+            href="/broker"
+            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 text-xs font-bold transition"
+          >
+            <PlusCircle className="w-3.5 h-3.5 text-orange-600" />
+            <span>Add</span>
+          </Link>
 
           {currentUser ? (
-            <div className="flex items-center gap-3 pl-3 border-l border-slate-700">
-              <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-300">
-                <User className="w-3.5 h-3.5 text-emerald-400" />
-                <span>{currentUser.name}</span>
-                <span className="uppercase px-1.5 py-0.5 rounded bg-slate-800 text-emerald-400 font-bold text-[10px]">
-                  {currentUser.role}
+            <>
+              <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-orange-50/80 border border-orange-200 text-xs max-w-[170px]">
+                <span className="font-bold text-slate-900 truncate">
+                  {currentUser.name || 'User'}
                 </span>
-              </span>
+                {currentUser.role && (
+                  <span className="px-1.5 py-0.5 rounded-md bg-orange-600 text-white font-bold uppercase text-[9px] shrink-0">
+                    {currentUser.role}
+                  </span>
+                )}
+              </div>
 
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold transition"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-2xs transition cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
-                Logout
+                <span className="hidden sm:inline">Logout</span>
               </button>
-            </div>
+            </>
           ) : (
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg font-semibold transition"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold shadow-2xs transition"
             >
-              <LogIn className="w-4 h-4" />
-              Login
+              <LogIn className="w-3.5 h-3.5" />
+              <span>Login</span>
             </Link>
           )}
-        </nav>
+        </div>
       </div>
     </header>
   );
