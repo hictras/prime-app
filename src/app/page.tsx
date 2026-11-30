@@ -193,7 +193,7 @@ export default function HomePage() {
         </h1>
         <p className="text-slate-600 mt-2 max-w-2xl text-sm md:text-base">
           Browse apartments, villas, stores, offices, warehouses, and land for sale, rent,
-          or co-ownership with exact map pins and cadastral plot numbers.
+          or co-ownership with exact map pins and cadastral plot numbers.2823
         </p>
 
         {/* Row 1: Search + Deal Type + Category Dropdown + Muhafaza + Amenities */}
