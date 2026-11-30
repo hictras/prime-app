@@ -1,0 +1,55 @@
+name: Build and Deploy to Namecheap
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies & build Next.js
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${{ secrets.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
+          NEXT_PUBLIC_BASE_URL: ${{ secrets.NEXT_PUBLIC_BASE_URL }}
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: |
+          npm ci
+          npm run build
+          mkdir -p .next/standalone/.next
+          cp -r public .next/standalone/
+          cp -r .next/static .next/standalone/.next/
+
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.NC_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p ${{ secrets.NC_PORT }} -H ${{ secrets.NC_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Sync standalone build via rsync
+        run: |
+          rsync -avz --delete \
+            --exclude '.env*' \
+            --exclude 'tmp' \
+            --exclude 'stderr.log' \
+            -e "ssh -p ${{ secrets.NC_PORT }}" \
+            .next/standalone/ \
+            ${{ secrets.NC_USER }}@${{ secrets.NC_HOST }}:${{ secrets.NC_APP_DIR }}/
+
+      - name: Restart Passenger
+        run: |
+          ssh -p ${{ secrets.NC_PORT }} ${{ secrets.NC_USER }}@${{ secrets.NC_HOST }} \
+            "mkdir -p ${{ secrets.NC_APP_DIR }}/tmp && touch ${{ secrets.NC_APP_DIR }}/tmp/restart.txt"
