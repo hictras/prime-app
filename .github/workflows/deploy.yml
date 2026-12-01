@@ -28,6 +28,7 @@ jobs:
         run: |
           npm ci
           npm run build
+          test -f .next/standalone/server.js || (echo "ERROR: .next/standalone/server.js missing!" && exit 1)
           mkdir -p .next/standalone/.next
           cp -r public .next/standalone/
           cp -r .next/static .next/standalone/.next/
